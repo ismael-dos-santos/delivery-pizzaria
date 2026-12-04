@@ -1,0 +1,64 @@
+services:
+  db:
+    image: postgres:18
+    container_name: cont_delivery_pizzaria
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: America/Sao_Paulo
+    ports:
+      - "127.0.0.1:5000:5432"
+    volumes:
+      - vol_delivery_pizzaria:/var/lib/postgresql
+    networks:
+      - net_delivery
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# app:
+#   build:
+#     context: .
+#     dockerfile: Dockerfile
+#   container_name: app_delivery_pizzaria
+#   restart: unless-stopped
+#   env_file:
+#     - .env
+#   environment:
+#     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+#     TZ: America/Sao_Paulo
+#   ports:
+#     - "3000:3000"
+#   depends_on:
+#     db:
+#       condition: service_healthy
+#   networks:
+#     - net_delivery
+#   logging:
+#     driver: "json-file"
+#     options:
+#       max-size: "10m"
+#       max-file: "3"
+
+volumes:
+  vol_delivery_pizzaria:
+
+networks:
+  net_delivery:
+    driver: bridge
