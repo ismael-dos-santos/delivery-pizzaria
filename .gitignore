@@ -41,6 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# strutura do projeto
+# Folder and file structure tree
 .g.js
 .structure.txt
