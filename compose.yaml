@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:18
-    container_name: cont_delivery_pizzaria
+    container_name: cont_deliver_clube
     restart: unless-stopped
     env_file:
       - .env
@@ -13,9 +13,9 @@ services:
     ports:
       - "127.0.0.1:5000:5432"
     volumes:
-      - vol_delivery_pizzaria:/var/lib/postgresql
+      - vol_deliver_clube:/var/lib/postgresql
     networks:
-      - net_delivery
+      - net_deliver_clube
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
@@ -36,7 +36,7 @@ services:
 #   build:
 #     context: .
 #     dockerfile: Dockerfile
-#   container_name: app_delivery_pizzaria
+#   container_name: app_deliver_clube
 #   restart: unless-stopped
 #   env_file:
 #     - .env
@@ -49,7 +49,7 @@ services:
 #     db:
 #       condition: service_healthy
 #   networks:
-#     - net_delivery
+#     - net_deliver_clube
 #   logging:
 #     driver: "json-file"
 #     options:
@@ -57,8 +57,8 @@ services:
 #       max-file: "3"
 
 volumes:
-  vol_delivery_pizzaria:
+  vol_deliver_clube:
 
 networks:
-  net_delivery:
+  net_deliver_clube:
     driver: bridge

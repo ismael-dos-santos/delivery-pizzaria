@@ -1,44 +1,17 @@
-import {
-  pgTable,
-  pgEnum,
-  serial,
-  text,
-  integer,
-  boolean,
-  timestamp,
-  index,
-} from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { pgTable, pgEnum, serial, text, integer, boolean, timestamp, index, check } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
+import { uuidv7 } from 'uuidv7';
 
-export const userRoleEnum = pgEnum('user_role', ['CUSTOMER', 'ADMIN']);
-
-export const orderStatusEnum = pgEnum('order_status', [
-  'PENDING',
-  'CONFIRMED',
-  'PREPARING',
-  'OUT_FOR_DELIVERY',
-  'DELIVERED',
-  'CANCELLED',
-]);
-
-export const paymentMethodEnum = pgEnum('payment_method', [
-  'PIX',
-  'CREDIT_CARD',
-  'DEBIT_CARD',
-  'CASH',
-]);
-
-export const pizzaSizeEnum = pgEnum('pizza_size', [
-  'BROTINHO',
-  'MEDIA',
-  'GRANDE',
-  'FAMILIA',
+// Tabela de usuários --------------------------------------------------------
+export const userRoleEnum = pgEnum('user_role', [
+  'CUSTOMER',
+  'ADMIN',
 ]);
 
 export const users = pgTable(
   'users',
   {
-    id: serial('id').primaryKey(),
+    id: text('id').primaryKey().$defaultFn(() => uuidv7()),
     name: text('name').notNull(),
     email: text('email').notNull().unique(),
     phone: text('phone').notNull(),
@@ -62,7 +35,7 @@ export const users = pgTable(
   ]
 );
 
-// Tabela base de produtos (catálogo inicial: id, name, ingredients opcional, image, price)
+// Tabela de produtos --------------------------------------------------------
 export const products = pgTable(
   'products',
   {
@@ -75,8 +48,19 @@ export const products = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
-  (table) => [index('products_name_idx').on(table.name)]
+  (table) => [
+    index('products_name_idx').on(table.name),
+    check('price_positive_check', sql`${table.priceCents} >= 0`),
+  ]
 );
+
+// Tabela de Order products ----------------------------------------------------
+export const pizzaSizeEnum = pgEnum('pizza_size', [
+  'BROTINHO',
+  'MEDIA',
+  'GRANDE',
+  'FAMILIA',
+]);
 
 export const orderProducts = pgTable(
   'order_products',
@@ -98,19 +82,38 @@ export const orderProducts = pgTable(
   ]
 );
 
+// Tabela de Order -----------------------------------------------------------
+export const orderStatusEnum = pgEnum('order_status', [
+  'INITIALIZED',       // Inicializado
+  'IN_REVIEW',         // Em Análise
+  'PAID',              // Pago
+  'PAY_UPON_DELIVERY', // Receber na entrega
+  'SENT',              // Enviado
+  'DELIVERED',         // Entregue
+  'CANCELED',          // Cancelado
+]);
+
+export const paymentMethodEnum = pgEnum('payment_method', [
+  'PIX',
+  'CREDIT_CARD',
+  'DEBIT_CARD',
+  'CASH',
+]);
+
 export const orders = pgTable(
   'orders',
   {
     id: serial('id').primaryKey(),
     orderCode: text('order_code').notNull().unique(),
-    userId: integer('user_id')
+    // Corrigido para `text` porque `users.id` usa UUIDv7 em texto
+    userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
     productId: integer('product_id')
       .notNull()
       .references(() => orderProducts.id, { onDelete: 'restrict' }),
 
-    status: orderStatusEnum('status').default('PENDING').notNull(),
+    status: orderStatusEnum('status').default('INITIALIZED').notNull(),
     paymentMethod: paymentMethodEnum('payment_method').notNull(),
     isPaid: boolean('is_paid').default(false).notNull(),
 
@@ -136,21 +139,26 @@ export const orders = pgTable(
   ]
 );
 
+// Relacionamentos para consultas aninhadas com `db.query` -------------------
+
+// Um usuário pode ter vários pedidos (`many`)
 export const usersRelations = relations(users, ({ many }) => ({
   orders: many(orders),
 }));
 
+// Um item/variação de pedido pode aparecer em vários pedidos (`many`)
 export const orderProductsRelations = relations(orderProducts, ({ many }) => ({
   orders: many(orders),
 }));
 
+// Cada pedido pertence a um usuário e a um item de produto (`one`)
 export const ordersRelations = relations(orders, ({ one }) => ({
   user: one(users, {
-    fields: [orders.userId],
-    references: [users.id],
+    fields: [orders.userId], // Coluna local em `orders`
+    references: [users.id], // Chave primária correspondente em `users`
   }),
   product: one(orderProducts, {
-    fields: [orders.productId],
-    references: [orderProducts.id],
+    fields: [orders.productId], // Coluna local em `orders`
+    references: [orderProducts.id], // Chave primária correspondente em `orderProducts`
   }),
 }));

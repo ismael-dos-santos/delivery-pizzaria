@@ -1,4 +1,4 @@
-CREATE TYPE "public"."order_status" AS ENUM('PENDING', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED');--> statement-breakpoint
+CREATE TYPE "public"."order_status" AS ENUM('INITIALIZED', 'IN_REVIEW', 'PAID', 'PAY_UPON_DELIVERY', 'SENT', 'DELIVERED', 'CANCELED');--> statement-breakpoint
 CREATE TYPE "public"."payment_method" AS ENUM('PIX', 'CREDIT_CARD', 'DEBIT_CARD', 'CASH');--> statement-breakpoint
 CREATE TYPE "public"."pizza_size" AS ENUM('BROTINHO', 'MEDIA', 'GRANDE', 'FAMILIA');--> statement-breakpoint
 CREATE TYPE "public"."user_role" AS ENUM('CUSTOMER', 'ADMIN');--> statement-breakpoint
@@ -19,9 +19,9 @@ CREATE TABLE "order_products" (
 CREATE TABLE "orders" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"order_code" text NOT NULL,
-	"user_id" integer NOT NULL,
+	"user_id" text NOT NULL,
 	"product_id" integer NOT NULL,
-	"status" "order_status" DEFAULT 'PENDING' NOT NULL,
+	"status" "order_status" DEFAULT 'INITIALIZED' NOT NULL,
 	"payment_method" "payment_method" NOT NULL,
 	"is_paid" boolean DEFAULT false NOT NULL,
 	"quantity" integer DEFAULT 1 NOT NULL,
@@ -45,11 +45,12 @@ CREATE TABLE "products" (
 	"price_cents" integer NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "price_positive_check" CHECK ("products"."price_cents" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "users" (
-	"id" serial PRIMARY KEY NOT NULL,
+	"id" text PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
 	"email" text NOT NULL,
 	"phone" text NOT NULL,

@@ -1,5 +1,5 @@
 {
-  "id": "5e89e7bb-9fa6-4006-9013-199a6267e1e0",
+  "id": "993b1e7a-71bb-4158-a9a5-3dc90917b108",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -139,7 +139,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "integer",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -155,7 +155,7 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'PENDING'"
+          "default": "'INITIALIZED'"
         },
         "payment_method": {
           "name": "payment_method",
@@ -418,7 +418,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "price_positive_check": {
+          "name": "price_positive_check",
+          "value": "\"products\".\"price_cents\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.users": {
@@ -427,7 +432,7 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "serial",
+          "type": "text",
           "primaryKey": true,
           "notNull": true
         },
@@ -574,12 +579,13 @@
       "name": "order_status",
       "schema": "public",
       "values": [
-        "PENDING",
-        "CONFIRMED",
-        "PREPARING",
-        "OUT_FOR_DELIVERY",
+        "INITIALIZED",
+        "IN_REVIEW",
+        "PAID",
+        "PAY_UPON_DELIVERY",
+        "SENT",
         "DELIVERED",
-        "CANCELLED"
+        "CANCELED"
       ]
     },
     "public.payment_method": {
